@@ -101,7 +101,16 @@ async function seedRevenue() {
   return insertedRevenue;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Seeding is an operator action, not a public endpoint. Without a configured
+  // secret this route must look like it does not exist, so an unauthenticated
+  // caller learns nothing and can change nothing.
+  const secret = process.env.SEED_SECRET;
+
+  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
+    return new Response('Not found', { status: 404 });
+  }
+
   try {
     const result = await sql.begin((sql) => [
       seedUsers(),
